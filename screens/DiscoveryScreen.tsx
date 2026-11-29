@@ -5,6 +5,8 @@ import {
   StyleSheet,
   TextInput,
   ActivityIndicator,
+  Pressable,
+  ScrollView,
 } from "react-native";
 
 import BookCard from "../components/BookCard";
@@ -15,8 +17,19 @@ import type { OpenLibraryBook } from "../types/book";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+const GENRES = [
+  "Fiction",
+  "Fantasy",
+  "Mystery",
+  "Romance",
+  "Self-Help",
+  "Science Fiction",
+];
+
 export default function DiscoveryScreen() {
   const [searchQuery, setSearchQuery] = useState("");
+  const isSearching = searchQuery.trim().length > 0;
+
   const [books, setBooks] = useState<OpenLibraryBook[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -246,20 +259,82 @@ export default function DiscoveryScreen() {
   return (
     <SafeAreaView style={styles.container}>
       
-
-      <Text style={styles.heading}>Book Recommendations</Text>
-
-      <View style={styles.searchContainer}>
-        <Ionicons name="search-outline" size={20} color="#999999" />
-
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Search books, authors..."
-          placeholderTextColor="#999999"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
+    {/* Explore-Header */}
+    <View style = {styles.exploreHeader}>
+      <View>
+        <Text style = {styles.exploreTitle}>Explore</Text>
+        <Text style = {styles.exploreSubtitle}>
+          Find Your Next Read...
+        </Text>
       </View>
+    </View>
+
+    {/* Search-Bar */}
+    <View style = {styles.searchContainer}>
+    <Ionicons 
+    name = "search-outline"
+    size = {22}
+    color = "#999999"
+    />
+
+    <TextInput
+    style={styles.searchInput} 
+    placeholder= "Search books, authors or genres"
+    placeholderTextColor="#999999"
+    value = {searchQuery}
+    onChangeText={setSearchQuery}
+    returnKeyType="search"
+    />
+
+    {searchQuery.length > 0 && (
+      <Pressable onPress = {() => setSearchQuery("")}>
+        <Ionicons 
+        name="close-circle"
+        size= {20}
+        color="#999999"
+        />
+      </Pressable>
+    )}
+    </View>
+    {/* Browse by Genre */}
+{!isSearching && (
+  <View style={styles.genreSection}>
+    <View style={styles.genreHeader}>
+      <Text style={styles.sectionTitle}>Browse by Genre</Text>
+    </View>
+
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.genreList}
+    >
+      {GENRES.map((genre) => {
+        const isSelected =
+          searchQuery.toLowerCase() === genre.toLowerCase();
+
+        return (
+          <Pressable
+            key={genre}
+            style={[
+              styles.genreChip,
+              isSelected && styles.selectedGenreChip,
+            ]}
+            onPress={() => setSearchQuery(genre)}
+          >
+            <Text
+              style={[
+                styles.genreChipText,
+                isSelected && styles.selectedGenreChipText,
+              ]}
+            >
+              {genre}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  </View>
+)}
 
       {isLoading ? (
         <ActivityIndicator size="large" color="#40C4AA" />
@@ -335,21 +410,22 @@ const styles = StyleSheet.create({
     marginTop: -25,
   },
   searchContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#191919",
-    borderRadius: 10,
-    height: 52,
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: "#292929",
-    paddingHorizontal: 14,
+  flexDirection: "row",
+  alignItems: "center",
+  backgroundColor: "#191919",
+  borderWidth: 1,
+  borderColor: "#333333",
+  borderRadius: 28,
+  height: 56,
+  paddingHorizontal: 18,
+  marginBottom: 30,
   },
   searchInput: {
     flex: 1,
     color: "#FFFFFF",
     fontSize: 15,
-    marginLeft: 1,
+    marginLeft: 12,
+    paddingVertical:10,
   },
   emptySearch: {
     color: "#AAAAAA",
@@ -374,4 +450,65 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
   },
+  exploreHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom:20,
+  },
+  exploreTitle: {
+    color: "#FFFFFF",
+    fontSize: 20,
+    fontWeight: "800",
+    letterSpacing: 1
+  },
+  exploreSubtitle: {
+    color: "#A0A0A0",
+    fontSize:15,
+    fontWeight:"500",
+    marginTop: 2,
+    letterSpacing: 0.5
+  },
+  genreSection: {
+  marginBottom: 24,
+},
+
+genreHeader: {
+  marginBottom: 14,
+},
+
+sectionTitle: {
+  color: "#FFFFFF",
+  fontSize: 20,
+  fontWeight: "700",
+},
+
+genreList: {
+  paddingRight: 16,
+},
+
+genreChip: {
+  backgroundColor: "#191919",
+  borderWidth: 1,
+  borderColor: "#333333",
+  borderRadius: 24,
+  paddingHorizontal: 20,
+  paddingVertical: 11,
+  marginRight: 10,
+},
+
+selectedGenreChip: {
+  backgroundColor: "#40C4AA",
+  borderColor: "#40C4AA",
+},
+
+genreChipText: {
+  color: "#C0C0C0",
+  fontSize: 14,
+  fontWeight: "600",
+},
+
+selectedGenreChipText: {
+  color: "#0B0B0B",
+},
 });
