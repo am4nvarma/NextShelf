@@ -12,10 +12,11 @@ import {
 import BookCard from "../components/BookCard";
 import { Ionicons } from "@expo/vector-icons";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { searchBooks } from "../services/bookApi";
+import { searchBooks, searchBooksByGenre } from "../services/bookApi";
 import type { OpenLibraryBook } from "../types/book";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CurrentRenderContext } from "expo-router/build/react-navigation";
 
 const GENRES = [
   "Fiction",
@@ -29,6 +30,7 @@ const GENRES = [
 export default function DiscoveryScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const isSearching = searchQuery.trim().length > 0;
+  const [selectedGenre ,setSelectedGenre] = useState<string | null>(null);
 
   const [books, setBooks] = useState<OpenLibraryBook[]>([]);
 
@@ -58,6 +60,7 @@ export default function DiscoveryScreen() {
       signal?: AbortSignal,
       nextOffset: number = 0,
       requestVersion: number = searchVersionRef.current,
+      requestType: "search" | "genre" = "search"
     ) => {
       try {
         if (nextOffset === 0) {
@@ -77,7 +80,10 @@ export default function DiscoveryScreen() {
           offset: nextOffset,
           version: requestVersion,
         });
-        const result = await searchBooks(query, signal, nextOffset);
+        const result = 
+        requestType === "genre" 
+        ? await searchBooksByGenre(query, signal, nextOffset)
+        : await searchBooks(query, signal, nextOffset);
 
         console.log("📥 API RESPONSE");
         console.log("Books actually returned:", result.docs.length);
@@ -162,73 +168,107 @@ export default function DiscoveryScreen() {
     console.log("Displayed books:", books.length);
     console.log("Total available:", totalBooks);
 
+    const query = searchQuery.trim();
+
+const requestType = query
+  ? "search"
+  : selectedGenre
+    ? "genre"
+    : "search";
+
+const requestQuery = query || selectedGenre || "atomic habits";
+
     loadBooks(
-      searchQuery.trim() || "atomic habits",
+      requestQuery,
       controller.signal,
       offset,
       searchVersionRef.current,
+      requestType
     );
-  }, [isLoading, books.length, offset, totalBooks, searchQuery, loadBooks]);
+  }, [isLoading, books.length, offset, totalBooks, searchQuery, selectedGenre, loadBooks]);
 
-  // Handle a new search.
-  useEffect(() => {
-    const controller = new AbortController();
+ // Handle text searches and genre browsing.
+useEffect (() => {
+  const controller = new AbortController();
 
-    // Give this search a new version.
-    searchVersionRef.current += 1;
+  // Give this request a new version
+  searchVersionRef.current += 1;
 
-    const currentVersion = searchVersionRef.current;
-    const query = searchQuery.trim();
+  const currentVersion = searchVersionRef.current;
+  const query = searchQuery.trim();
 
-    console.log("🔎 SEARCH EFFECT STARTED:", {
-      query,
+  // Decide Which Type of Request to Make 
+  const requestType = query ? "search" : selectedGenre ? "genre" : "search";
+
+  // Determine the actual Api query.
+  const requestQuery = query || selectedGenre || "atomic habits";
+
+    console.log("🔎 EXPLORE REQUEST STARTED:", {
+    query: requestQuery,
+    requestType,
+    version: currentVersion,
+  });
+
+  // Cancel Any Ongoing pagination request.
+  paginationControllerRef.current?.abort();
+  paginationControllerRef.current = null;
+
+  isLoadingMoreRef.current = false;
+
+  // Reset Pagination For the new Request
+  setOffset(0)
+  setTotalBooks(0)
+  setBooks([])
+  setIsLoading(true);
+  setIsLoadingMore(false);
+  setError(false);
+
+  const timer = setTimeout (() => {
+    console.log(" Debounce Finished:", {
+      query: requestQuery,
+      requestType,
       version: currentVersion,
     });
 
-    // Cancel any ongoing pagination request.
-    paginationControllerRef.current?.abort();
-    paginationControllerRef.current = null;
-
-    isLoadingMoreRef.current = false;
-
-    // Reset pagination for the new search.
-    setOffset(0);
-    setTotalBooks(0);
-    setBooks([]);
-    setIsLoading(true);
-    setIsLoadingMore(false);
-    setError(false);
-
-    const timer = setTimeout(() => {
-      console.log("⏰ DEBOUNCE FINISHED:", {
-        query,
-        version: currentVersion,
-      });
-      loadBooks(query || "atomic habits", controller.signal, 0, currentVersion);
-    }, 750);
-
-    return () => {
-      console.log("🧹 SEARCH EFFECT CLEANUP:", {
-        query,
-        version: currentVersion,
-      });
-      clearTimeout(timer);
-      controller.abort();
-      paginationControllerRef.current?.abort();
-    };
-  }, [searchQuery, loadBooks]);
-
-  // Retry the current search if it fails.
-  const handleRetry = () => {
-    const controller = new AbortController();
-
     loadBooks(
-      searchQuery.trim() || "atomic habits",
+      requestQuery,
       controller.signal,
       0,
-      searchVersionRef.current,
+      currentVersion,
+      requestType,
     );
+  }, 750);
+
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+    paginationControllerRef.current?.abort();
   };
+}, [searchQuery, selectedGenre, loadBooks])
+
+
+  // Retry the current search if it fails.
+const handleRetry = () => {
+  const controller = new AbortController();
+
+  const query = searchQuery.trim();
+
+  const requestType = query
+    ? "search"
+    : selectedGenre
+      ? "genre"
+      : "search";
+
+  const requestQuery = query || selectedGenre || "atomic habits";
+
+  loadBooks(
+    requestQuery,
+    controller.signal,
+    0,
+    searchVersionRef.current,
+    requestType,
+  );
+};
 
   const handleBookPress = useCallback(
     (item: OpenLibraryBook) => {
@@ -309,8 +349,8 @@ export default function DiscoveryScreen() {
       contentContainerStyle={styles.genreList}
     >
       {GENRES.map((genre) => {
-        const isSelected =
-          searchQuery.toLowerCase() === genre.toLowerCase();
+        const isSelected = selectedGenre === genre;
+          
 
         return (
           <Pressable
@@ -319,7 +359,10 @@ export default function DiscoveryScreen() {
               styles.genreChip,
               isSelected && styles.selectedGenreChip,
             ]}
-            onPress={() => setSearchQuery(genre)}
+            onPress={() => {
+              setSelectedGenre((CurrentGenre) => 
+              CurrentGenre === genre ? null : genre);
+            }}
           >
             <Text
               style={[
