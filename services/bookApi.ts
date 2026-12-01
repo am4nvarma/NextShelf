@@ -11,6 +11,20 @@ import {
 
 const BASE_URL = "https://openlibrary.org/search.json";
 
+// New helper for Explore genre browsing.
+// Returns the complete API response, including numFound.
+export async function searchBooksByGenre(
+  genre: string,
+  signal?: AbortSignal,
+  offset: number = 0,
+): Promise<OpenLibrarySearchResponse> {
+  return searchBooks(
+    `subject:"${genre}"`,
+    signal,
+    offset,
+  );
+}
+
 export async function searchBooks(
   query: string,
   signal?: AbortSignal,
@@ -35,15 +49,10 @@ export async function getBooksByGenre(
   signal?: AbortSignal,
   offset: number = 0,
 ): Promise<OpenLibraryBook[]> {
-  const result = await searchBooks(
-    `subject:"${genre}"`,
-    signal,
-    offset,
-  );
+  const result = await searchBooksByGenre(genre, signal, offset);
 
   return result.docs;
 }
-
 
 
 export async function getPersonalizedBooksByGenres(
