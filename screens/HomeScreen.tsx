@@ -346,7 +346,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <Text style={styles.sectionTitle}>Your Reading Taste</Text>
 
           {isLoadingPreferences ? (
@@ -366,7 +366,7 @@ export default function HomeScreen() {
               Your reading preferences will appear here.
             </Text>
           )}
-        </View>
+        </View> */}
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Picked For You</Text>

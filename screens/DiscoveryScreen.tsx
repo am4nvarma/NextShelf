@@ -17,6 +17,7 @@ import type { OpenLibraryBook } from "../types/book";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CurrentRenderContext } from "expo-router/build/react-navigation";
+import FeaturedCollection from "../components/FeaturedCollection";
 
 const GENRES = [
   "Fiction",
@@ -30,7 +31,9 @@ const GENRES = [
 export default function DiscoveryScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const isSearching = searchQuery.trim().length > 0;
+
   const [selectedGenre ,setSelectedGenre] = useState<string | null>(null);
+  const isBrowsingGenre = selectedGenre !== null;
 
   const [books, setBooks] = useState<OpenLibraryBook[]>([]);
 
@@ -379,6 +382,8 @@ const handleRetry = () => {
   </View>
 )}
 
+
+
       {isLoading ? (
         <ActivityIndicator size="large" color="#40C4AA" />
       ) : error ? (
@@ -393,7 +398,23 @@ const handleRetry = () => {
         </View>
       ) : (
         <FlatList
+          style = {{ flex: 1 }}
           data={books}
+          ListHeaderComponent={
+  !isSearching && !isBrowsingGenre ? (
+    <View style={styles.discoveryContent}>
+      <FeaturedCollection />
+
+      <Text style={styles.sectionTitle}>
+        Discover Books
+      </Text>
+
+      <Text style={styles.discoverySubtitle}>
+        Explore something new and find your next favourite read.
+      </Text>
+    </View>
+  ) : null
+}
           keyExtractor={(item) => item.key}
           numColumns={2}
           // Performance optimizations
@@ -553,5 +574,15 @@ genreChipText: {
 
 selectedGenreChipText: {
   color: "#0B0B0B",
+},
+discoveryContent: {
+  marginTop: 10,
+  marginBottom: 18,
+},
+
+discoverySubtitle: {
+  color: "#A0A0A0",
+  fontSize: 13,
+  marginTop: 6,
 },
 });
