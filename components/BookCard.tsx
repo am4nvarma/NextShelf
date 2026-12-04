@@ -87,7 +87,6 @@ export default React.memo(BookCard);
 
 const styles = StyleSheet.create({
   card: {
-    flex: 1,
     padding: 12,
     marginHorizontal: 6,
     marginVertical: 8,
@@ -102,7 +101,6 @@ const styles = StyleSheet.create({
     minHeight: 40,
   },
   author: {
-    flex: 1,
     fontSize: 14,
     color: "#AAAAAA",
     marginTop: 6,
