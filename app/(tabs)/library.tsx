@@ -2,8 +2,8 @@ import { View, Text } from 'react-native'
 
 const library = () => {
   return (
-    <View style = {{flex:1, justifyContent:"center", alignItems:"center"}}>
-      <Text>This is library tab</Text>
+    <View className="flex-1 items-center justify-center bg-black">
+      <Text className="text-2xl font-bold text-emerald-400">This is library tab</Text>
     </View>
   )
 }

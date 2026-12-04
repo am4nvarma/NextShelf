@@ -553,7 +553,7 @@ const styles = StyleSheet.create({
 
   section: {
     paddingHorizontal: 20,
-    marginBottom: 36,
+    marginBottom: 10,
   },
   sectionTitle: {
     color: "#FFFFFF",
