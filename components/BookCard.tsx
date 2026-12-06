@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Image } from "expo-image";
+import type { DimensionValue } from "react-native";
 
 type BookCardProps = {
   title: string;
@@ -15,6 +16,7 @@ type BookCardProps = {
   rating?: number;
   coverId?: number;
   onPress: () => void;
+cardWidth?: DimensionValue;
 };
 
 function BookCard({
@@ -24,6 +26,7 @@ function BookCard({
   rating,
   coverId,
   onPress,
+  cardWidth
 }: BookCardProps) {
   const [imageLoaded, setImageLoaded] = React.useState(false);
   const [imageError, setImageError] = React.useState(false);
@@ -32,7 +35,10 @@ function BookCard({
     setImageError(false);
   }, [coverId]);
   return (
-    <Pressable style={styles.card} onPress={onPress}>
+<Pressable
+  style={[styles.card, cardWidth ? { width: cardWidth } : undefined]}
+  onPress={onPress}
+>
       {coverId && !imageError ? (
         <View style={styles.coverContainer}>
           {!imageLoaded && (
@@ -86,14 +92,14 @@ function BookCard({
 export default React.memo(BookCard);
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 12,
-    marginHorizontal: 6,
-    marginVertical: 8,
-    backgroundColor: "#191919",
-    borderRadius: 12,
-    minHeight: 320,
-  },
+card: {
+  width: "48%",
+  padding: 12,
+  marginVertical: 8,
+  backgroundColor: "#191919",
+  borderRadius: 12,
+  minHeight: 320,
+},
   title: {
     fontSize: 16,
     fontWeight: "bold",
@@ -119,37 +125,36 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: "#F5C451",
   },
-  cover: {
-    width: "100%",
-    height: 190,
-    borderRadius: 10,
-    marginBottom: 10,
-  },
-  coverPlaceholder: {
-    width: "100%",
-    height: 190,
-    borderRadius: 8,
-    marginBottom: 10,
-    backgroundColor: "#292929",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+cover: {
+  width: "100%",
+  height: "100%",
+  borderRadius: 10,
+},
+coverPlaceholder: {
+  width: "100%",
+  aspectRatio: 2 / 3,
+  borderRadius: 8,
+  marginBottom: 10,
+  backgroundColor: "#292929",
+  alignItems: "center",
+  justifyContent: "center",
+},
   placeholderText: {
     color: "#AAAAAA",
     fontSize: 13,
   },
-  coverContainer: {
-    width: "100%",
-    height: 190,
-    marginBottom: 10,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: "#292929",
-  },
-  loadingPlaceholder: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#292929",
-  },
+coverContainer: {
+  width: "100%",
+  aspectRatio: 2 / 3,
+  marginBottom: 10,
+  borderRadius: 10,
+  overflow: "hidden",
+  backgroundColor: "#292929",
+},
+loadingPlaceholder: {
+  ...StyleSheet.absoluteFill,
+  alignItems: "center",
+  justifyContent: "center",
+  backgroundColor: "#292929",
+},
 });

@@ -2,7 +2,7 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView, 
+  ScrollView,
   FlatList,
   Pressable,
 } from "react-native";
@@ -23,6 +23,7 @@ import { useRouter } from "expo-router";
 import homeHero from "../assets/images/home-hero.png";
 import BookCardSkeleton from "../components/BookCardSkeleton";
 import AuthorCardSkeleton from "../components/AuthorCardSkeleton";
+import HomeHeader from "../components/home/HomeHeader";
 
 function getAuthorPhotoUrl(author: BookAuthor): string | null {
   const photoId = author.photos?.[0];
@@ -324,14 +325,10 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
-
-        <View style={styles.welcomeSection}>
-          <Text style={styles.greeting}>@{username}🥸</Text>
-
-          <Text style={styles.subtitle}>
-            Ready to discover your next favourite book?
-          </Text>
-        </View>
+        <HomeHeader
+          username={username}
+          onEditPreferences={() => router.push("/genres")}
+        />
 
         <View style={styles.heroBanner}>
           <Image source={homeHero} style={styles.heroImage} contentFit="fill" />
@@ -404,6 +401,7 @@ export default function HomeScreen() {
                     publishedYear={item.first_publish_year}
                     coverId={item.cover_i}
                     onPress={() => handleBookPress(item)}
+                    cardWidth={160}
                   />
                 </View>
               )}
@@ -446,6 +444,7 @@ export default function HomeScreen() {
                     author={item.author_name?.[0] ?? "Unknown Author"}
                     publishedYear={item.first_publish_year}
                     coverId={item.cover_i}
+                    cardWidth={160}
                     onPress={() =>
                       router.push({
                         pathname: "/book/[id]",
@@ -470,7 +469,7 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Favourite Authors</Text>
 
           {isLoadingAuthors ? (
-                        <FlatList
+            <FlatList
               data={[1, 2, 3]}
               keyExtractor={(item) => item.toString()}
               horizontal
@@ -643,7 +642,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     position: "relative",
     backgroundColor: "#191919",
-    marginTop: -25
+    marginTop: -25,
   },
 
   heroImage: {
