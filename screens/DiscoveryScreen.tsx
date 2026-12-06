@@ -293,6 +293,7 @@ const handleRetry = () => {
         author={item.author_name?.join(", ") ?? "Unknown author"}
         publishedYear={item.first_publish_year}
         coverId={item.cover_i}
+        cardWidth="48%"
         onPress={() => handleBookPress(item)}
       />
     ),
@@ -427,6 +428,7 @@ const handleRetry = () => {
           onEndReachedThreshold={0.5}
           columnWrapperStyle={{
             justifyContent: "space-between",
+            alignItems:"flex-start"
           }}
           contentContainerStyle={{
             paddingBottom: 20,
