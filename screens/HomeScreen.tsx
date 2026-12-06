@@ -23,7 +23,10 @@ import { useRouter } from "expo-router";
 import homeHero from "../assets/images/home-hero.png";
 import BookCardSkeleton from "../components/BookCardSkeleton";
 import AuthorCardSkeleton from "../components/AuthorCardSkeleton";
+
 import HomeHeader from "../components/home/HomeHeader";
+import PersonalizedBooksSection from "../components/home/PersonalizedBooksSection";
+import MoreInYourGenres from "../components/home/MoreInYourGenres";
 
 function getAuthorPhotoUrl(author: BookAuthor): string | null {
   const photoId = author.photos?.[0];
@@ -365,105 +368,21 @@ export default function HomeScreen() {
           )}
         </View> */}
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Picked For You</Text>
-
-          {isLoadingBooks ? (
-            <FlatList
-              data={[1, 2, 3]}
-              keyExtractor={(item) => item.toString()}
-              horizontal
-              scrollEnabled={false}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.bookCarousel}
-              renderItem={() => <BookCardSkeleton />}
-            />
-          ) : booksError ? (
-            <Text style={styles.secondaryText}>
-              Unable to load recommendations. Please try again later.
-            </Text>
-          ) : recommendedBooks.length > 0 ? (
-            <FlatList
-              key="picked-for-you-carousel"
-              data={recommendedBooks}
-              keyExtractor={(item) => item.key}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              nestedScrollEnabled
-              onEndReached={loadMoreRecommendedBooks}
-              onEndReachedThreshold={0.5}
-              contentContainerStyle={styles.bookCarousel}
-              renderItem={({ item }) => (
-                <View style={styles.bookCardWrapper}>
-                  <BookCard
-                    title={item.title}
-                    author={item.author_name?.join(", ") ?? "Unknown author"}
-                    publishedYear={item.first_publish_year}
-                    coverId={item.cover_i}
-                    onPress={() => handleBookPress(item)}
-                    cardWidth={160}
-                  />
-                </View>
-              )}
-            />
-          ) : (
-            <Text style={styles.secondaryText}>
-              No recommendations available yet.
-            </Text>
-          )}
-        </View>
+        <PersonalizedBooksSection
+          recommendedBooks={recommendedBooks}
+          isLoadingBooks={isLoadingBooks}
+          booksError={booksError}
+          onLoadMore={loadMoreRecommendedBooks}
+          onBookPress={handleBookPress}
+        />
 
         {/* More in Your Genres */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>More in Your Genres</Text>
-
-          {isLoadingMoreBooks ? (
-            <FlatList
-              data={[1, 2, 3]}
-              keyExtractor={(item) => item.toString()}
-              horizontal
-              scrollEnabled={false}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.bookCarousel}
-              renderItem={() => <BookCardSkeleton />}
-            />
-          ) : moreGenreBooks.length > 0 ? (
-            <FlatList
-              key="more-genre-books-carousel"
-              data={moreGenreBooks}
-              horizontal
-              keyExtractor={(item) => item.key}
-              showsHorizontalScrollIndicator={false}
-              onEndReached={loadMoreGenreBooks}
-              onEndReachedThreshold={0.5}
-              contentContainerStyle={styles.bookCarousel}
-              renderItem={({ item }) => (
-                <View style={styles.bookCardWrapper}>
-                  <BookCard
-                    title={item.title}
-                    author={item.author_name?.[0] ?? "Unknown Author"}
-                    publishedYear={item.first_publish_year}
-                    coverId={item.cover_i}
-                    cardWidth={160}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/book/[id]",
-                        params: {
-                          id: item.key.replace("/works/", ""),
-                          coverId: item.cover_i?.toString() ?? "",
-                        },
-                      })
-                    }
-                  />
-                </View>
-              )}
-            />
-          ) : (
-            <Text style={styles.secondaryText}>
-              No additional books found in your selected genres.
-            </Text>
-          )}
-        </View>
+        <MoreInYourGenres
+          isLoadingMoreBooks={isLoadingMoreBooks}
+          moreGenreBooks={moreGenreBooks}
+          loadMoreGenreBooks={loadMoreGenreBooks}
+          onBookPress={handleBookPress}
+        />
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Favourite Authors</Text>
