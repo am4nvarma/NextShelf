@@ -10,18 +10,15 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../contexts/AuthContext";
 import { useEffect, useState } from "react";
 import { getUserPreferences } from "../services/preferencesApi";
-
 import {
   getPersonalizedBooksByGenres,
   getAuthorDetails,
   getPopularBooksByGenres,
 } from "../services/bookApi";
 import type { OpenLibraryBook, BookAuthor } from "../types/book";
-import BookCard from "../components/BookCard";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import homeHero from "../assets/images/home-hero.png";
-import BookCardSkeleton from "../components/BookCardSkeleton";
 import AuthorCardSkeleton from "../components/AuthorCardSkeleton";
 
 import HomeHeader from "../components/home/HomeHeader";
