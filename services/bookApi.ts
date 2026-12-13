@@ -5,6 +5,9 @@ import {
   AuthorRecommendation,
   OpenLibraryBook,
 } from "../types/book";
+import type {
+  AuthorWorksResponse,
+} from "../types/author";
 
 
 
@@ -194,6 +197,28 @@ export async function getAuthorDetails(
   }
 
   const data: BookAuthor = await response.json();
+
+  return data;
+}
+
+export async function getAuthorWorks(
+  authorKey: string,
+  signal?: AbortSignal,
+  limit: number = 50,
+): Promise<AuthorWorksResponse> {
+  const normalizedKey = authorKey.startsWith("/authors/")
+    ? authorKey
+    : `/authors/${authorKey}`;
+
+  const url = `https://openlibrary.org${normalizedKey}/works.json?limit=${limit}`;
+
+  const response = await fetch(url, { signal });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch author works");
+  }
+
+  const data: AuthorWorksResponse = await response.json();
 
   return data;
 }
