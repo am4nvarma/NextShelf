@@ -86,3 +86,73 @@ export type CombinedAuthorInterestProfile = {
   interests: WeightedAuthorInterest[];
   sourceAuthorCount: number;
 };
+
+export type UserAuthorInterestProfile = {
+  selectedGenres: string[];
+  authorInterests: CombinedAuthorInterestProfile;
+};
+
+export type AuthorCandidate = {
+  authorKey: string;
+  name: string;
+
+  matchedGenres: string[];
+  matchedThemes: string[];
+
+  discoverySources: string[];
+};
+
+export type CandidateAuthorProfile = {
+  authorKey: string;
+  name: string;
+
+  genres: string[];
+  themes: string[];
+
+  weightedInterests: WeightedAuthorInterest[];
+
+  worksAnalysed: number;
+};
+
+export type AuthorInterestMatch = {
+  matchedGenres: string[];
+  matchedThemes: string[];
+
+  genreMatchScore: number;
+  authorInterestMatchScore: number;
+};
+
+export type RecommendedBookInterest = {
+  genres: string[];
+  themes: string[];
+};
+
+
+export type AuthorRecommendationScore = {
+  genreMatchScore: number;
+  authorInterestMatchScore: number;
+  recommendedBookOverlapScore: number;
+  catalogueDepthScore: number;
+  finalScore: number;
+};
+
+export type RankedAuthor = {
+  candidate: AuthorCandidate;
+  profile: CandidateAuthorProfile;
+  match: AuthorInterestMatch;
+  recommendationScore: AuthorRecommendationScore;
+};
+
+export type AuthorSpotlightSelection = {
+  authorKey: string;
+  name: string;
+  isFavorite: boolean;
+  score: number;
+  matchedGenres: string[];
+  matchedThemes: string[];
+};
+
+export type AuthorDiscoveryInterest = {
+  name: string;
+  category: "genre" | "theme";
+};
