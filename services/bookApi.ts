@@ -33,7 +33,7 @@ export async function searchBooks(
   signal?: AbortSignal,
   offset: number = 0,
 ): Promise<OpenLibrarySearchResponse> {
-  const url = `${BASE_URL}?q=${encodeURIComponent(query)}&fields=key,title,author_name,first_publish_year,cover_i&limit=20&offset=${offset}`;
+  const url = `${BASE_URL}?q=${encodeURIComponent(query)}&fields=key,title,author_name,first_publish_year,cover_i,subject&limit=20&offset=${offset}`;
 
   const response = await fetch(url, { signal });
 

@@ -1,9 +1,9 @@
+import AuthorSpotlight from "../components/AuthorSpotlight/AuthorSpotlight";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
-  FlatList,
   Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,18 +19,24 @@ import type { OpenLibraryBook, BookAuthor } from "../types/book";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import homeHero from "../assets/images/home-hero.png";
-import AuthorCardSkeleton from "../components/AuthorCardSkeleton";
 
 import HomeHeader from "../components/home/HomeHeader";
 import PersonalizedBooksSection from "../components/home/PersonalizedBooksSection";
 import MoreInYourGenres from "../components/home/MoreInYourGenres";
+import { extractRecommendedBookInterests } from "../services/authorDiscovery";
 
-function getAuthorPhotoUrl(author: BookAuthor): string | null {
-  const photoId = author.photos?.[0];
+import { getOrGenerateAuthorSpotlight } from "../services/authorSpotlightApi";
 
-  if (!photoId) return null;
+import type { AuthorSpotlightData } from "../types/author";
 
-  return `https://covers.openlibrary.org/a/id/${photoId}-M.jpg`;
+function getLocalDateString(): string {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
 export default function HomeScreen() {
@@ -48,6 +54,15 @@ export default function HomeScreen() {
   const [selectedAuthors, setSelectedAuthors] = useState<string[]>([]);
   const [favoriteAuthors, setFavoriteAuthors] = useState<BookAuthor[]>([]);
   const [isLoadingAuthors, setIsLoadingAuthors] = useState(false);
+
+  // Author Spotlight
+  const [authorSpotlight, setAuthorSpotlight] =
+    useState<AuthorSpotlightData | null>(null);
+
+  const [isLoadingAuthorSpotlight, setIsLoadingAuthorSpotlight] =
+    useState(false);
+
+  const [authorSpotlightError, setAuthorSpotlightError] = useState(false);
 
   const [moreGenreBooks, setMoreGenreBooks] = useState<OpenLibraryBook[]>([]);
   const [isLoadingMoreBooks, setIsLoadingMoreBooks] = useState(true);
@@ -81,8 +96,25 @@ export default function HomeScreen() {
         const preferences = await getUserPreferences(user.id);
 
         if (isMounted && preferences) {
-          setSelectedGenres(preferences.selected_genres ?? []);
-          setSelectedAuthors(preferences.selected_authors ?? []);
+          const genres = preferences.selected_genres ?? [];
+          const authors = preferences.selected_authors ?? [];
+
+          setRecommendedBooks([]);
+          setFavoriteAuthors([]);
+          setAuthorSpotlight(null);
+
+          // Prepare loading states before triggering dependent effects.
+          setIsLoadingBooks(genres.length > 0);
+          setIsLoadingAuthors(authors.length > 0);
+
+          setSelectedGenres(genres);
+          setSelectedAuthors(authors);
+
+          setNextRecommendedOffset(20);
+          setNextMoreGenreOffset(40);
+
+          setHasMoreRecommended(true);
+          setHasMoreGenreBooks(true);
         }
       } catch (error) {
         console.error("Home preferences loading failed:", error);
@@ -142,6 +174,85 @@ export default function HomeScreen() {
       controller.abort();
     };
   }, [selectedGenres, isLoadingPreferences]);
+
+  // Generate or retrieve the daily Author Spotlight.
+  useEffect(() => {
+    if (isLoadingPreferences || isLoadingBooks || isLoadingAuthors) {
+      return;
+    }
+
+    if (!user || selectedGenres.length === 0) {
+      setAuthorSpotlight(null);
+      setAuthorSpotlightError(false);
+      setIsLoadingAuthorSpotlight(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadAuthorSpotlight() {
+      try {
+        setIsLoadingAuthorSpotlight(true);
+        setAuthorSpotlightError(false);
+
+        // Extract interests from actual recommended books.
+        const recommendedInterests =
+          extractRecommendedBookInterests(recommendedBooks);
+
+        // Convert saved favourite authors into the format
+        // expected by the recommendation algorithm.
+        const favoriteAuthorInputs = favoriteAuthors.map((author) => ({
+          authorKey: author.key,
+          name: author.name,
+        }));
+
+        const spotlight = await getOrGenerateAuthorSpotlight({
+          userId: user!.id,
+          selectedGenres,
+          favoriteAuthors: favoriteAuthorInputs,
+          recommendedInterests,
+          date: getLocalDateString(),
+          signal: controller.signal,
+        });
+
+        if (!controller.signal.aborted) {
+
+           console.log(
+    "AUTHOR SPOTLIGHT PHOTO CHECK:",
+    spotlight.authors.map((author) => ({
+      name: author.name,
+      photoUrl: author.photoUrl,
+    }))
+  );
+
+          setAuthorSpotlight(spotlight);
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        console.error("Author Spotlight loading failed:", error);
+        setAuthorSpotlightError(true);
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingAuthorSpotlight(false);
+        }
+      }
+    }
+
+    loadAuthorSpotlight();
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    user?.id,
+    selectedGenres,
+    favoriteAuthors,
+    recommendedBooks,
+    isLoadingPreferences,
+    isLoadingBooks,
+    isLoadingAuthors,
+  ]);
 
   useEffect(() => {
     if (isLoadingPreferences) return;
@@ -381,60 +492,12 @@ export default function HomeScreen() {
           onBookPress={handleBookPress}
         />
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Favourite Authors</Text>
-
-          {isLoadingAuthors ? (
-            <FlatList
-              data={[1, 2, 3]}
-              keyExtractor={(item) => item.toString()}
-              horizontal
-              scrollEnabled={false}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.bookCarousel}
-              renderItem={() => <AuthorCardSkeleton />}
-            />
-          ) : favoriteAuthors.length > 0 ? (
-            <FlatList
-              data={favoriteAuthors}
-              key="favourite-authors-carousel"
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingRight: 10 }}
-              keyExtractor={(item) => item.key}
-              renderItem={({ item }) => {
-                const photoUrl = getAuthorPhotoUrl(item);
-
-                return (
-                  <View style={styles.authorCard}>
-                    {photoUrl ? (
-                      <Image
-                        source={{ uri: photoUrl }}
-                        style={styles.authorImage}
-                        contentFit="cover"
-                        transition={200}
-                      />
-                    ) : (
-                      <View style={styles.authorPlaceholder}>
-                        <Text style={styles.authorInitial}>
-                          {item.name.charAt(0).toUpperCase()}
-                        </Text>
-                      </View>
-                    )}
-
-                    <Text style={styles.authorName} numberOfLines={2}>
-                      {item.name}
-                    </Text>
-                  </View>
-                );
-              }}
-            />
-          ) : (
-            <Text style={styles.secondaryText}>
-              Your favourite authors will appear here.
-            </Text>
-          )}
-        </View>
+{/* Daily Author Spotlight */}
+<AuthorSpotlight
+  spotlight={authorSpotlight}
+  isLoading={isLoadingAuthorSpotlight}
+  hasError={authorSpotlightError}
+/>
       </ScrollView>
     </SafeAreaView>
   );

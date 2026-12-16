@@ -20,6 +20,8 @@ import type {
   AuthorSpotlightData,
 } from "../types/author";
 
+import type { OpenLibraryBook } from "../types/book";
+
 const GENRE_ALIASES: Record<string, string> = {
   fantasy: "fantasy",
   "fantasy fiction": "fantasy",
@@ -149,6 +151,35 @@ function classifySubject(subject: string): SubjectCategory {
   }
 
   return "unknown";
+}
+
+export function extractRecommendedBookInterests(
+  books: OpenLibraryBook[],
+): RecommendedBookInterest {
+  const genres = new Set<string>();
+  const themes = new Set<string>();
+
+  for (const book of books) {
+    if (!book.subject) continue;
+
+    for (const subject of book.subject) {
+      const normalized = normalizeSubject(subject);
+      const category = classifySubject(subject);
+
+      if (category === "genre") {
+        genres.add(GENRE_ALIASES[normalized]);
+      }
+
+      if (category === "theme") {
+        themes.add(THEME_ALIASES[normalized]);
+      }
+    }
+  }
+
+  return {
+    genres: [...genres],
+    themes: [...themes],
+  };
 }
 
 export async function getAuthorSubjectProfile(
