@@ -20,6 +20,8 @@ import type {
   AuthorSpotlightData,
 } from "../types/author";
 
+import type { OpenLibraryBook } from "../types/book";
+
 const GENRE_ALIASES: Record<string, string> = {
   fantasy: "fantasy",
   "fantasy fiction": "fantasy",
@@ -149,6 +151,35 @@ function classifySubject(subject: string): SubjectCategory {
   }
 
   return "unknown";
+}
+
+export function extractRecommendedBookInterests(
+  books: OpenLibraryBook[],
+): RecommendedBookInterest {
+  const genres = new Set<string>();
+  const themes = new Set<string>();
+
+  for (const book of books) {
+    if (!book.subject) continue;
+
+    for (const subject of book.subject) {
+      const normalized = normalizeSubject(subject);
+      const category = classifySubject(subject);
+
+      if (category === "genre") {
+        genres.add(GENRE_ALIASES[normalized]);
+      }
+
+      if (category === "theme") {
+        themes.add(THEME_ALIASES[normalized]);
+      }
+    }
+  }
+
+  return {
+    genres: [...genres],
+    themes: [...themes],
+  };
 }
 
 export async function getAuthorSubjectProfile(
@@ -1092,9 +1123,22 @@ export async function generateAuthorSpotlight(
     throw new Error("Author Spotlight generation was cancelled");
   }
 
+  // Remove duplicate favourite authors.
+  const uniqueFavoriteAuthors = Array.from(
+    new Map(
+      favoriteAuthors.map((author) => [
+        author.authorKey
+          .replace(/^\/authors\//i, "")
+          .trim()
+          .toLowerCase(),
+        author,
+      ]),
+    ).values(),
+  );
+
   // 1. Analyse favourite authors.
   const favoriteInterestProfiles = await Promise.all(
-    favoriteAuthors.map(async (author) => {
+    uniqueFavoriteAuthors.map(async (author) => {
       try {
         const profile = await getAuthorSubjectProfile(
           author.authorKey,
@@ -1140,7 +1184,7 @@ export async function generateAuthorSpotlight(
   // 5. Discover candidate authors.
   const discoveredAuthors = await discoverAuthorsFromInterests(
     discoveryInterests,
-    favoriteAuthors.map((author) => author.authorKey),
+    uniqueFavoriteAuthors.map((author) => author.authorKey),
     signal,
   );
 
@@ -1160,7 +1204,7 @@ export async function generateAuthorSpotlight(
 
   // 8. Select familiar and new authors.
   const selectedAuthors = selectAuthorSpotlightAuthors(
-    favoriteAuthors,
+    uniqueFavoriteAuthors,
     rankedAuthors,
     previousNewAuthorKeys,
     date,
