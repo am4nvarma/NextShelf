@@ -1,17 +1,16 @@
 import type { DailyBookRecommendation } from "../services/dailyBookRecommendationApi";
 import TodaysRecommendation from "../components/home/TodaysRecommendation";
 import { getOrGenerateDailyRecommendation } from "../services/dailyBookRecommendationApi";
+import PickedForYouGrid from "../components/home/PickedForYouGrid";
 import AuthorSpotlight from "../components/AuthorSpotlight/AuthorSpotlight";
 import {
   View,
-  Text,
   StyleSheet,
   ScrollView,
-  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../contexts/AuthContext";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { getUserPreferences } from "../services/preferencesApi";
 import {
   getPersonalizedBooksByGenres,
@@ -55,6 +54,8 @@ export default function HomeScreen() {
   const [selectedAuthors, setSelectedAuthors] = useState<string[]>([]);
   const [favoriteAuthors, setFavoriteAuthors] = useState<BookAuthor[]>([]);
   const [isLoadingAuthors, setIsLoadingAuthors] = useState(false);
+  const [isLoadingMoreHomeBooks, setIsLoadingMoreHomeBooks] = useState(false);
+  const isLoadingMoreHomeBooksRef = useRef(false);
 
   // Author Spotlight
   const [authorSpotlight, setAuthorSpotlight] =
@@ -93,6 +94,19 @@ const [dailyRecommendationError, setDailyRecommendationError] =
   const router = useRouter();
 
   const username = user?.user_metadata?.username?.trim() || "Reader";
+  
+  // Combine both book collections and remove duplicates.
+const allHomeBooks = useMemo(() => {
+  const uniqueBooks = new Map<string, OpenLibraryBook>();
+
+  [...recommendedBooks, ...moreGenreBooks].forEach((book) => {
+    if (!uniqueBooks.has(book.key)) {
+      uniqueBooks.set(book.key, book);
+    }
+  });
+
+  return Array.from(uniqueBooks.values());
+}, [recommendedBooks, moreGenreBooks]);
 
   useEffect(() => {
     let isMounted = true;
@@ -514,6 +528,30 @@ useEffect(() => {
     }
   };
 
+  const loadMoreHomeBooks = async () => {
+  if (isLoadingMoreHomeBooksRef.current) return;
+
+  if (!hasMoreRecommended && !hasMoreGenreBooks) return;
+
+  isLoadingMoreHomeBooksRef.current = true;
+  setIsLoadingMoreHomeBooks(true);
+
+  try {
+    await Promise.all([
+      hasMoreRecommended
+        ? loadMoreRecommendedBooks()
+        : Promise.resolve(),
+
+      hasMoreGenreBooks
+        ? loadMoreGenreBooks()
+        : Promise.resolve(),
+    ]);
+  } finally {
+    isLoadingMoreHomeBooksRef.current = false;
+    setIsLoadingMoreHomeBooks(false);
+  }
+};
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false}>
@@ -555,21 +593,13 @@ useEffect(() => {
           )}
         </View> */}
 
-        <PersonalizedBooksSection
-          recommendedBooks={recommendedBooks}
-          isLoadingBooks={isLoadingBooks}
-          booksError={booksError}
-          onLoadMore={loadMoreRecommendedBooks}
-          onBookPress={handleBookPress}
-        />
-
-        {/* More in Your Genres */}
-        <MoreInYourGenres
-          isLoadingMoreBooks={isLoadingMoreBooks}
-          moreGenreBooks={moreGenreBooks}
-          loadMoreGenreBooks={loadMoreGenreBooks}
-          onBookPress={handleBookPress}
-        />
+<PickedForYouGrid
+  books={allHomeBooks}
+  isLoading={isLoadingBooks}
+  isLoadingMore={isLoadingMoreHomeBooks}
+  onBookPress={handleBookPress}
+  onLoadMore={loadMoreHomeBooks}
+/>
 
 {/* Daily Author Spotlight */}
 <AuthorSpotlight
@@ -690,43 +720,5 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
     marginTop: 10,
-  },
-
-  heroBanner: {
-    height: 230,
-    marginHorizontal: 10,
-    marginBottom: 10,
-    borderRadius: 18,
-    overflow: "hidden",
-    position: "relative",
-    backgroundColor: "#191919",
-    marginTop: -25,
-  },
-
-  heroImage: {
-    width: "100%",
-    height: "100%",
-    position: "absolute",
-  },
-
-  heroOverlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    padding: 24,
-  },
-
-  heroButton: {
-    backgroundColor: "#40C4AA",
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 10,
-    alignSelf: "flex-start",
-    marginBottom: 9,
-  },
-
-  heroButtonText: {
-    color: "#080000",
-    fontSize: 15,
-    fontWeight: "800",
   },
 });
