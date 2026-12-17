@@ -1,3 +1,6 @@
+import type { DailyBookRecommendation } from "../services/dailyBookRecommendationApi";
+import TodaysRecommendation from "../components/home/TodaysRecommendation";
+import { getOrGenerateDailyRecommendation } from "../services/dailyBookRecommendationApi";
 import AuthorSpotlight from "../components/AuthorSpotlight/AuthorSpotlight";
 import {
   View,
@@ -16,9 +19,7 @@ import {
   getPopularBooksByGenres,
 } from "../services/bookApi";
 import type { OpenLibraryBook, BookAuthor } from "../types/book";
-import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import homeHero from "../assets/images/home-hero.png";
 
 import HomeHeader from "../components/home/HomeHeader";
 import PersonalizedBooksSection from "../components/home/PersonalizedBooksSection";
@@ -66,6 +67,16 @@ export default function HomeScreen() {
 
   const [moreGenreBooks, setMoreGenreBooks] = useState<OpenLibraryBook[]>([]);
   const [isLoadingMoreBooks, setIsLoadingMoreBooks] = useState(true);
+
+  // Today's Recommendation
+const [dailyRecommendation, setDailyRecommendation] =
+  useState<DailyBookRecommendation | null>(null);
+
+const [isLoadingDailyRecommendation, setIsLoadingDailyRecommendation] =
+  useState(false);
+
+const [dailyRecommendationError, setDailyRecommendationError] =
+  useState(false);
 
   // Picked for you pagination
   const [nextRecommendedOffset, setNextRecommendedOffset] = useState(20);
@@ -217,13 +228,7 @@ export default function HomeScreen() {
 
         if (!controller.signal.aborted) {
 
-           console.log(
-    "AUTHOR SPOTLIGHT PHOTO CHECK:",
-    spotlight.authors.map((author) => ({
-      name: author.name,
-      photoUrl: author.photoUrl,
-    }))
-  );
+          
 
           setAuthorSpotlight(spotlight);
         }
@@ -253,6 +258,82 @@ export default function HomeScreen() {
     isLoadingBooks,
     isLoadingAuthors,
   ]);
+
+  // Generate or retrieve Today's Recommendation.
+useEffect(() => {
+  if (isLoadingPreferences || isLoadingBooks || isLoadingAuthors) {
+    return;
+  }
+
+  if (!user || selectedGenres.length === 0) {
+    setDailyRecommendation(null);
+    setIsLoadingDailyRecommendation(false);
+    setDailyRecommendationError(false);
+    return;
+  }
+
+  if (booksError) {
+    setDailyRecommendationError(true);
+    return;
+  }
+
+  if (recommendedBooks.length === 0) {
+    setDailyRecommendation(null);
+    setIsLoadingDailyRecommendation(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  async function loadDailyRecommendation() {
+    try {
+      setIsLoadingDailyRecommendation(true);
+      setDailyRecommendationError(false);
+
+      const favoriteAuthorInputs = favoriteAuthors.map((author) => ({
+        authorKey: author.key,
+        name: author.name,
+      }));
+
+      const recommendation = await getOrGenerateDailyRecommendation({
+        userId: user!.id,
+        books: recommendedBooks,
+        selectedGenres,
+        favoriteAuthors: favoriteAuthorInputs,
+        date: getLocalDateString(),
+        signal: controller.signal,
+      });
+
+      if (!controller.signal.aborted) {
+        setDailyRecommendation(recommendation);
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+
+      console.error("Today's Recommendation loading failed:", error);
+      setDailyRecommendationError(true);
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoadingDailyRecommendation(false);
+      }
+    }
+  }
+
+  loadDailyRecommendation();
+
+  return () => {
+    controller.abort();
+  };
+}, [
+  user?.id,
+  selectedGenres,
+  favoriteAuthors,
+  recommendedBooks,
+  isLoadingPreferences,
+  isLoadingBooks,
+  isLoadingAuthors,
+  booksError,
+]);
 
   useEffect(() => {
     if (isLoadingPreferences) return;
@@ -441,18 +522,16 @@ export default function HomeScreen() {
           onEditPreferences={() => router.push("/genres")}
         />
 
-        <View style={styles.heroBanner}>
-          <Image source={homeHero} style={styles.heroImage} contentFit="fill" />
-
-          <View style={styles.heroOverlay}>
-            <Pressable
-              style={styles.heroButton}
-              onPress={() => router.push("/(tabs)/explore")}
-            >
-              <Text style={styles.heroButtonText}>Explore Books</Text>
-            </Pressable>
-          </View>
-        </View>
+<TodaysRecommendation
+  recommendation={dailyRecommendation}
+  isLoading={isLoadingDailyRecommendation}
+  hasError={dailyRecommendationError}
+  onPress={() => {
+    if (dailyRecommendation) {
+      handleBookPress(dailyRecommendation.book);
+    }
+  }}
+/>
 
         {/* <View style={styles.section}>
           <Text style={styles.sectionTitle}>Your Reading Taste</Text>

@@ -39,16 +39,6 @@ export default function FeaturedAuthorCard({
   }}
   contentFit="cover"
   transition={300}
-  onLoad={() => {
-    console.log("AUTHOR IMAGE LOADED:", author.name);
-  }}
-  onError={(event) => {
-    console.log(
-      "AUTHOR IMAGE FAILED:",
-      author.name,
-      event.error
-    );
-  }}
 />
         ) : (
           <View className="flex-1 items-center justify-center">
