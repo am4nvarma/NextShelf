@@ -29,12 +29,6 @@ export default function AuthorMiniCard({
             }}
             contentFit="cover"
             transition={300}
-            onLoad={() => {
-              console.log("AUTHOR IMAGE LOADED:", author.name);
-            }}
-            onError={(event) => {
-              console.log("AUTHOR IMAGE FAILED:", author.name, event.error);
-            }}
           />
         ) : (
           <Text className="text-5xl font-bold text-[#8CA19B]">
